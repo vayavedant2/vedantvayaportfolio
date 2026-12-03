@@ -239,8 +239,9 @@ export function Gallery() {
         scrub: true,
         anticipatePin: 1,
         onUpdate: (self) => {
-          place(self.progress, true);
-          paintPhrase(self.progress, false);
+          const progress = Math.min(1, self.progress * 0.97 + 0.012);
+          place(progress, true);
+          paintPhrase(progress, false);
         },
       });
     };
@@ -249,13 +250,20 @@ export function Gallery() {
       card?.addEventListener("click", onCardClick);
     });
 
+    let resizeWidth = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === resizeWidth) return;
+      resizeWidth = window.innerWidth;
+      build();
+    };
+
     const stopReady = onReady(() => {
       build();
       ScrollTrigger.refresh();
     });
     reduced.addEventListener("change", build);
     compact.addEventListener("change", build);
-    window.addEventListener("resize", build);
+    window.addEventListener("resize", onResize);
     return () => {
       stopReady();
       trigger?.kill();
@@ -264,7 +272,7 @@ export function Gallery() {
       });
       reduced.removeEventListener("change", build);
       compact.removeEventListener("change", build);
-      window.removeEventListener("resize", build);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 

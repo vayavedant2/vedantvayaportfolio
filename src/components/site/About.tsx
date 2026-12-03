@@ -33,18 +33,17 @@ export function About() {
     const section = sectionRef.current;
     if (!section || prefersReducedMotion()) return;
     const words = section.querySelectorAll<HTMLElement>("[data-word]");
-    gsap.set(words, { opacity: 0.18, y: 14, filter: "blur(7px)" });
+    gsap.set(words, { opacity: 0.18, y: 16 });
     const tween = gsap.to(words, {
       opacity: 1,
       y: 0,
-      filter: "blur(0px)",
-      stagger: 0.12,
+      stagger: 0.08,
       ease: "none",
       scrollTrigger: {
         trigger: section,
-        start: "top 72%",
-        end: "center 48%",
-        scrub: 0.6,
+        start: "top 55%",
+        end: "top 18%",
+        scrub: 0.35,
       },
     });
     return () => {

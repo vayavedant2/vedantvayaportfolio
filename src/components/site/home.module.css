@@ -365,7 +365,7 @@
 .gallery {
   position: relative;
   height: 600vh;
-  overflow: hidden;
+  overflow: clip;
   z-index: 2;
 }
 
@@ -791,6 +791,7 @@
 
 .footer {
   position: relative;
+  z-index: 22;
   display: flex;
   flex-direction: column;
   min-height: 100svh;

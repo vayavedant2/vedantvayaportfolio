@@ -55,9 +55,8 @@ export function Skills() {
           scrollTrigger: {
             trigger: section,
             start: "top top",
-            endTrigger: "#contact",
-            end: "top center",
-            scrub: 0.5,
+            end: "bottom bottom",
+            scrub: 0.35,
           },
         },
       );
@@ -66,16 +65,22 @@ export function Skills() {
     build();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const compact = window.matchMedia("(max-width: 900px)");
+    let resizeWidth = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === resizeWidth) return;
+      resizeWidth = window.innerWidth;
+      build();
+    };
     reduced.addEventListener("change", build);
     compact.addEventListener("change", build);
-    window.addEventListener("resize", build);
+    window.addEventListener("resize", onResize);
 
     return () => {
       tween?.scrollTrigger?.kill();
       tween?.kill();
       reduced.removeEventListener("change", build);
       compact.removeEventListener("change", build);
-      window.removeEventListener("resize", build);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -99,7 +104,7 @@ export function Skills() {
       duration,
       ease: "power3.inOut",
       onComplete: () => {
-        ScrollTrigger.refresh();
+        ScrollTrigger.refresh(true);
       },
     });
 

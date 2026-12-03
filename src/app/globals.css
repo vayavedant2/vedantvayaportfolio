@@ -36,6 +36,7 @@ html {
   scroll-behavior: auto;
   color-scheme: dark;
   background: var(--bg-primary);
+  scrollbar-gutter: stable;
 }
 
 html.lenis,

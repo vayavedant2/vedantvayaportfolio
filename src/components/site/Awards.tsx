@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { awards } from "@/data/profile";
+import { ScrollTrigger } from "./motion";
 import home from "./home.module.css";
 
 export function Awards() {
@@ -30,11 +31,15 @@ export function Awards() {
     };
 
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    const trigger = ScrollTrigger.create({
+      trigger: list,
+      start: "top bottom",
+      end: "bottom top",
+      onUpdate: update,
+      onRefresh: update,
+    });
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      trigger.kill();
     };
   }, []);
 

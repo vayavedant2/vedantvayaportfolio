@@ -60,6 +60,8 @@ export function FluidWash({ className }: { className?: string }) {
     let cancelled = false;
     let blobUrl: string | null = null;
 
+    container.style.opacity = "0";
+
     const wakeInteractivity = () => {
       const event = new MouseEvent("mousemove", {
         clientX: window.innerWidth * 0.55,
@@ -84,13 +86,16 @@ export function FluidWash({ className }: { className?: string }) {
         container.replaceChildren();
 
         await CoreRenderer.init();
-        if (cancelled) return;
+        if (cancelled || !ref.current) return;
 
         URL.revokeObjectURL(blobUrl);
         blobUrl = null;
+        ref.current.style.transition = "opacity 0.8s ease";
+        ref.current.style.opacity = "1";
         wakeInteractivity();
       } catch (error) {
         console.error("Hero CoreRenderer init failed:", error);
+        if (ref.current) ref.current.style.opacity = "1";
       }
     })();
 

@@ -114,7 +114,7 @@ export function ContactBand() {
         ScrollTrigger.create({
           trigger: section,
           start: "top bottom",
-          end: "bottom bottom",
+          end: "bottom top",
           onEnter: () => setVisible(true),
           onLeave: () => setVisible(false),
           onEnterBack: () => setVisible(true),
@@ -215,7 +215,13 @@ export function ContactBand() {
     build();
     reduced.addEventListener("change", build);
     compact.addEventListener("change", build);
-    window.addEventListener("resize", build);
+    let resizeWidth = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === resizeWidth) return;
+      resizeWidth = window.innerWidth;
+      build();
+    };
+    window.addEventListener("resize", onResize);
 
     return () => {
       timeline?.scrollTrigger?.kill();
@@ -223,7 +229,7 @@ export function ContactBand() {
       triggers.forEach((item) => item.kill());
       reduced.removeEventListener("change", build);
       compact.removeEventListener("change", build);
-      window.removeEventListener("resize", build);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 

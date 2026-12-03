@@ -24,6 +24,8 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     const start = async () => {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
       const { default: LenisCtor } = await import("lenis");
       if (cancelled) return;
 
@@ -35,7 +37,10 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       lenisRef.current = lenis;
       setLenis(lenis);
 
-      if (isPending()) lenis.stop();
+      if (isPending()) {
+        lenis.scrollTo(0, { immediate: true });
+        lenis.stop();
+      }
 
       lenis.on("scroll", ScrollTrigger.update);
       const tick = (time: number) => {

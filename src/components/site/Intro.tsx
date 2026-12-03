@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { profile } from "@/data/profile";
 import { useMouseTextGlow } from "./MouseTextGlow";
-import { gsap, prefersReducedMotion } from "./motion";
+import { gsap, prefersReducedMotion, ScrollTrigger } from "./motion";
 import { isReady, markReady, resetReady } from "./ready";
 import styles from "./site.module.css";
 
@@ -50,10 +50,13 @@ export function Intro() {
     const panelDark = panelDarkRef.current;
     const panelRed = panelRedRef.current;
     if (!layer || !content || !logo || !given || !family || !dot || !introBg || !panelDark || !panelRed) {
+      markReady();
       return;
     }
 
     // Fresh mount should replay the intro (Fast Refresh / remount).
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    if (window.scrollY !== 0) window.scrollTo(0, 0);
     resetReady();
     const motionReduced = prefersReducedMotion();
     const nameParts = [logo, given, family, dot];
@@ -112,28 +115,59 @@ export function Intro() {
       layer.dataset.glowSoft = "true";
     };
 
-    if (motionReduced) {
-      gsap.set(nameParts, { opacity: 1 });
-      gsap.set(revealEls, { yPercent: 0 });
-      gsap.set(dot, { opacity: 1 });
-      layer.dataset.glowOpen = "true";
-      gsap.set(introBg, { display: "none" });
-      gsap.set([panelDark, panelRed], { y: "-100%" });
-      placeAtBottom(16.7);
-      enableDifferenceBlend();
-      markReady();
-      return;
-    }
+    let cancelled = false;
+    let master: gsap.core.Timeline | null = null;
+    let nameFade: ScrollTrigger | null = null;
 
-    layoutNames();
-    gsap.set(logo, { opacity: 1 });
-    gsap.set(given, { opacity: 1 });
-    gsap.set(family, { opacity: 1 });
-    gsap.set(revealEls, { yPercent: 110 });
-    gsap.set(dot, { opacity: 0 });
-    gsap.set(content, { x: -(getTotalWidth() / 2 - logo.offsetWidth / 2), y: 0, scale: 1 });
+    const fadeName = () => {
+      const hero = document.getElementById("hero");
+      if (!hero) return;
+      nameFade?.kill();
+      nameFade = ScrollTrigger.create({
+        trigger: hero,
+        start: "center top",
+        end: "bottom 25%",
+        scrub: true,
+        onUpdate: (self) => {
+          gsap.set(layer, { opacity: 1 - self.progress });
+        },
+      });
+    };
 
-    const master = gsap.timeline({ delay: 0.2 });
+    const onResize = () => {
+      if (!isReady()) return;
+      const fs = Number.parseFloat(getComputedStyle(content).fontSize);
+      const fontVw = (fs / window.innerWidth) * 100;
+      placeAtBottom(fontVw);
+    };
+
+    const begin = () => {
+      if (cancelled) return;
+
+      if (motionReduced) {
+        gsap.set(nameParts, { opacity: 1 });
+        gsap.set(revealEls, { yPercent: 0 });
+        gsap.set(dot, { opacity: 1 });
+        layer.dataset.glowOpen = "true";
+        gsap.set(introBg, { display: "none" });
+        gsap.set([panelDark, panelRed], { y: "-100%" });
+        placeAtBottom(16.7);
+        enableDifferenceBlend();
+        fadeName();
+        markReady();
+        window.addEventListener("resize", onResize);
+        return;
+      }
+
+      layoutNames();
+      gsap.set(logo, { opacity: 1 });
+      gsap.set(given, { opacity: 1 });
+      gsap.set(family, { opacity: 1 });
+      gsap.set(revealEls, { yPercent: 110 });
+      gsap.set(dot, { opacity: 0 });
+      gsap.set(content, { x: -(getTotalWidth() / 2 - logo.offsetWidth / 2), y: 0, scale: 1 });
+
+      master = gsap.timeline({ delay: 0.2 });
 
     master
       .to(revealEls, {
@@ -188,30 +222,22 @@ export function Intro() {
       .set(introBg, { display: "none" })
       .to(panelRed, { y: "-100%", duration: 0.55, ease: "power3.inOut" }, "+=0.05")
       .to(panelDark, { y: "-100%", duration: 0.55, ease: "power3.inOut" }, "-=0.4")
-      .add(() => markReady());
+      .add(() => {
+        fadeName();
+        markReady();
+      });
 
-    const onResize = () => {
-      if (!isReady()) return;
-      const fs = Number.parseFloat(getComputedStyle(content).fontSize);
-      const fontVw = (fs / window.innerWidth) * 100;
-      placeAtBottom(fontVw);
+      window.addEventListener("resize", onResize);
     };
 
-    const onScroll = () => {
-      if (!isReady()) return;
-      const hero = document.getElementById("hero");
-      if (!hero) return;
-      const progress = Math.min(1, Math.max(0, -hero.getBoundingClientRect().top / (hero.offsetHeight * 0.55)));
-      gsap.set(layer, { opacity: 1 - progress });
-    };
-
-    window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    if (!document.fonts || document.fonts.status === "loaded") begin();
+    else void document.fonts.ready.then(begin);
 
     return () => {
-      master.kill();
+      cancelled = true;
+      master?.kill();
+      nameFade?.kill();
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onScroll);
     };
   }, [firstLetter, givenRest]);
 

@@ -133,11 +133,12 @@ export function Projects() {
       if (compact.matches) {
         setPreviewVisible(true);
       } else {
+        setPreviewVisible(false);
         triggers.push(
           ScrollTrigger.create({
             trigger: root,
-            start: "top 80%",
-            end: "bottom 20%",
+            start: "top 30%",
+            end: "bottom top",
             onEnter: () => setPreviewVisible(true),
             onLeave: () => setPreviewVisible(false),
             onEnterBack: () => setPreviewVisible(true),
@@ -167,20 +168,14 @@ export function Projects() {
       );
 
       if (!reduced.matches && !compact.matches) {
-        itemRefs.current.forEach((item) => {
-          if (!item) return;
-          triggers.push(
-            ScrollTrigger.create({
-              trigger: item,
-              start: "top 52%",
-              end: "bottom 48%",
-              onEnter: () => setLerp(scrollFeel.focusLerp),
-              onLeave: () => setLerp(scrollFeel.lerp),
-              onEnterBack: () => setLerp(scrollFeel.focusLerp),
-              onLeaveBack: () => setLerp(scrollFeel.lerp),
-            }),
-          );
-        });
+        triggers.push(
+          ScrollTrigger.create({
+            trigger: root,
+            start: "top 40%",
+            end: "bottom 60%",
+            onToggle: (self) => setLerp(self.isActive ? scrollFeel.focusLerp : scrollFeel.lerp),
+          }),
+        );
 
         ticker = () => {
           if (!preview.classList.contains(home.previewVisible)) return;
