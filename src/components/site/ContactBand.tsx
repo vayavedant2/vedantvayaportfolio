@@ -76,7 +76,25 @@ export function ContactBand() {
 
     const setVisible = (visible: boolean) => {
       blobWrap.style.visibility = visible ? "visible" : "hidden";
-      bg.style.display = visible ? "block" : "none";
+      if (visible) bg.style.display = "block";
+      bg.style.visibility = visible ? "visible" : "hidden";
+    };
+
+    const showBlob = () => {
+      section.style.backgroundColor = "";
+      setVisible(true);
+    };
+
+    // The scrub is finished and the footer is covering the section.
+    // Drop the fixed full-screen layers and keep the type readable on the section itself.
+    const parkForFooter = () => {
+      section.style.backgroundColor = "#f0f0f0";
+      setVisible(false);
+    };
+
+    const hideAbove = () => {
+      section.style.backgroundColor = "";
+      setVisible(false);
     };
 
     const paintStatic = () => {
@@ -102,6 +120,7 @@ export function ContactBand() {
       triggers.forEach((item) => item.kill());
       triggers.length = 0;
 
+      section.style.backgroundColor = "";
       gsap.set(blob, { scale: 0, xPercent: -50, yPercent: 50, clearProps: "x,y" });
       setVisible(false);
 
@@ -114,11 +133,16 @@ export function ContactBand() {
         ScrollTrigger.create({
           trigger: section,
           start: "top bottom",
-          end: "bottom top",
-          onEnter: () => setVisible(true),
-          onLeave: () => setVisible(false),
-          onEnterBack: () => setVisible(true),
-          onLeaveBack: () => setVisible(false),
+          end: "bottom bottom",
+          onEnter: showBlob,
+          onLeave: parkForFooter,
+          onEnterBack: showBlob,
+          onLeaveBack: hideAbove,
+          onRefresh: (self) => {
+            if (self.progress >= 1) parkForFooter();
+            else if (self.progress > 0) showBlob();
+            else hideAbove();
+          },
         }),
       );
 

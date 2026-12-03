@@ -28,25 +28,18 @@ export function Globe() {
     const canvas = canvasRef.current;
     if (!stage || !canvas) return;
 
-    let width = 0;
+    let width = Math.max(1, Math.floor(Math.min(stage.clientWidth, stage.clientHeight)));
     let phi = 2.35;
     let frame = 0;
+    let looping = false;
     let globe: ReturnType<typeof createGlobe> | null = null;
     const reduced = prefersReducedMotion();
-
-    const measure = () => {
-      const next = Math.max(1, Math.floor(Math.min(stage.clientWidth, stage.clientHeight)));
-      width = next;
-      canvas.width = next * 2;
-      canvas.height = next * 2;
-    };
-
-    measure();
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
     globe = createGlobe(canvas, {
-      devicePixelRatio: 2,
-      width: width * 2,
-      height: width * 2,
+      devicePixelRatio: pixelRatio,
+      width,
+      height: width,
       phi,
       theta: 0.28,
       dark: 1,
@@ -63,36 +56,48 @@ export function Globe() {
       offset: [0, 0],
     });
 
-    const pushFrame = () => {
-      if (!globe) return;
+    const paint = () => {
       if (!reduced) phi += ROTATE_STEP;
-
-      globe.update({
-        width: width * 2,
-        height: width * 2,
-        phi,
-      });
+      globe?.update({ phi });
     };
 
-    pushFrame();
+    const stop = () => {
+      looping = false;
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
 
-    if (!reduced) {
+    const start = () => {
+      if (reduced || looping) return;
+      looping = true;
       const tick = () => {
-        pushFrame();
+        if (!looping) return;
+        paint();
         frame = requestAnimationFrame(tick);
       };
       frame = requestAnimationFrame(tick);
-    }
+    };
 
-    const observer = new ResizeObserver(() => {
-      measure();
-      globe?.update({ width: width * 2, height: width * 2 });
+    if (reduced) paint();
+
+    const resizeObserver = new ResizeObserver(() => {
+      const next = Math.max(1, Math.floor(Math.min(stage.clientWidth, stage.clientHeight)));
+      if (next === width) return;
+      width = next;
+      globe?.update({ width, height: width });
     });
-    observer.observe(stage);
+    resizeObserver.observe(stage);
+
+    const visibilityObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) start();
+      else stop();
+    });
+    visibilityObserver.observe(stage);
 
     return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+      stop();
+      resizeObserver.disconnect();
+      visibilityObserver.disconnect();
       globe?.destroy();
       globe = null;
     };
